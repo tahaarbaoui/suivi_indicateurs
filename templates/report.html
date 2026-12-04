@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Rapport {{ year }} – {{ u.first_name }} {{ u.last_name }}{% endblock %}
+{% block mainclass %}report-layout{% endblock %}
+{% block content %}
+<div class="report-head">
+  <div>
+    <div class="crumbs">
+      {% if user.role == 'admin' and user.id != u.id %}<a href="{{ url_for('admin_home', annee=year) }}">Campagne {{ year }}</a> ›
+      {% else %}<a href="{{ url_for('my_reports') }}">Mes rapports</a> ›{% endif %}
+      {{ u.first_name }} {{ u.last_name }}
+    </div>
+    <h1>Rapport d'activité {{ year }}</h1>
+    <p class="muted">Période du 01/01/{{ year }} au 31/12/{{ year }}
+      {% if campaign.deadline %} · à rendre avant le <b>{{ campaign.deadline }}</b>{% endif %}</p>
+  </div>
+  <div class="report-actions">
+    <span id="save-state" class="save-state"></span>
+    {% if report %}<span class="badge status-{{ report.status }}" id="status-badge">{{ STATUS_LABELS[report.status] }}</span>{% endif %}
+    <a class="btn" href="{{ url_for('report_print', uid=u.id, year=year) }}" target="_blank">Version imprimable</a>
+    {% if report and report.status == 'brouillon' and editable %}
+      <button class="btn primary" data-action="soumettre">Soumettre le rapport</button>
+    {% elif report and report.status == 'soumis' and (user.role == 'admin' or campaign.open) %}
+      <button class="btn" data-action="rouvrir">Modifier à nouveau</button>
+      {% if user.role == 'admin' %}<button class="btn primary" data-action="valider">Valider</button>{% endif %}
+    {% elif report and report.status == 'valide' and user.role == 'admin' %}
+      <button class="btn" data-action="rouvrir">Rouvrir</button>
+    {% endif %}
+  </div>
+</div>
+
+{% if not editable %}
+<div class="flash flash-info">
+  {% if report and report.status != 'brouillon' %}Ce rapport a été soumis : il est en lecture seule.
+  {% elif not campaign.open %}La campagne {{ year }} est close : le rapport est en lecture seule.
+  {% else %}Lecture seule.{% endif %}
+</div>
+{% endif %}
+
+<div id="carry-banner" class="carry-banner" hidden>
+  <div>
+    <b>Gagnez du temps :</b> reprenez les éléments récurrents de {{ year - 1 }}
+    (axes, réseaux, projets en cours, collaborations, responsabilités, heures d'enseignement…).
+    Vous pourrez ensuite les modifier.
+  </div>
+  <div class="carry-actions">
+    <button class="btn primary small" id="carry-all">Reprendre de {{ year - 1 }}</button>
+    <button class="btn small linklike" id="carry-dismiss">Non merci</button>
+  </div>
+</div>
+
+<div class="report-body">
+  <aside class="report-nav" id="report-nav"></aside>
+  <section class="report-main">
+    <div id="section-host"></div>
+    <div class="section-footer">
+      <button class="btn" id="prev-section">← Rubrique précédente</button>
+      <button class="btn primary" id="next-section">Rubrique suivante →</button>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.REPORT = {{ {
+  "sections": sections,
+  "data": data,
+  "prevCarry": prev_carry,
+  "prevYear": year - 1,
+  "year": year,
+  "editable": editable,
+  "status": report.status if report else None,
+  "pubs": pubs,
+  "halSyncedAt": report.hal_synced_at if report else None,
+  "idhal": u.idhal,
+  "doctypes": doctypes,
+  "categories": categories,
+  "axes": cfg.AXES,
+  "collection": cfg.HAL_COLLECTION,
+  "isAdmin": user.role == 'admin',
+  "urls": {
+    "save": url_for('api_save', uid=u.id, year=year),
+    "status": url_for('api_status', uid=u.id, year=year),
+    "hal": url_for('api_hal', uid=u.id, year=year),
+    "pub": url_for('api_pub_exclude', uid=u.id, year=year, pid=0)[:-1],
+    "profile": url_for('profile'),
+  },
+}|tojson }};
+</script>
+<script src="{{ url_for('static', filename='report.js') }}"></script>
+{% endblock %}

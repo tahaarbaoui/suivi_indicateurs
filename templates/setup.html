@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Installation{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Première installation</h1>
+  <p class="muted">Créez le compte administrateur (direction du laboratoire ou gestionnaire). Vous pourrez ensuite ajouter les membres.</p>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if need_token %}
+    <label>Code d'installation
+      <input name="setup_token" required autocomplete="off">
+      <span class="help">Variable SETUP_TOKEN définie chez l'hébergeur (onglet Environment sur Render).</span>
+    </label>
+    {% endif %}
+    <div class="row2">
+      <label>Prénom<input name="first_name" required></label>
+      <label>Nom<input name="last_name" required></label>
+    </div>
+    <label>E-mail<input type="email" name="email" required></label>
+    <label>idHal <span class="muted">(facultatif)</span><input name="idhal"></label>
+    <label>Mot de passe<input type="password" name="password" minlength="8" required></label>
+    <button class="btn primary">Créer le compte</button>
+  </form>
+</div>
+{% endblock %}

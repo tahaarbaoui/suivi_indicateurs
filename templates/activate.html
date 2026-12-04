@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Activation du compte{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Bienvenue {{ u.first_name }}</h1>
+  <p class="muted">Choisissez votre mot de passe pour accéder à votre espace ({{ u.email }}).</p>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Mot de passe (8 caractères minimum)<input type="password" name="password" minlength="8" required autofocus></label>
+    <label>Confirmation<input type="password" name="password2" minlength="8" required></label>
+    <button class="btn primary">Enregistrer</button>
+  </form>
+</div>
+{% endblock %}

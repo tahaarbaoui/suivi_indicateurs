@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Campagne {{ c.year }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Campagne {{ c.year }}</h1>
+    <p class="muted">{% if c.open %}Ouverte{% if c.deadline %} · date limite {{ c.deadline }}{% endif %}{% else %}Close{% endif %}
+      · <a href="{{ url_for('admin_campaigns') }}">gérer les années</a></p>
+  </div>
+  <div class="head-actions">
+    <form method="get" class="inline">
+      <select name="annee" onchange="this.form.submit()">
+        {% for x in campaigns %}<option value="{{ x.year }}" {{ 'selected' if x.year == c.year }}>{{ x.year }}</option>{% endfor %}
+      </select>
+    </form>
+    <form method="post" action="{{ url_for('admin_hal_sync', year=c.year) }}" class="inline"
+          onsubmit="this.querySelector('button').textContent='Synchronisation…'">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn">↻ Synchroniser HAL pour tous</button>
+    </form>
+    <a class="btn" href="{{ url_for('export_indicators') }}">Exporter les indicateurs (CSV)</a>
+  </div>
+</div>
+
+<div class="kpis big">
+  <div class="kpi"><b>{{ counts.total }}</b><span>membres</span></div>
+  <div class="kpi"><b>{{ counts.commence }}</b><span>rapports commencés</span></div>
+  <div class="kpi good"><b>{{ counts.soumis }}</b><span>rapports soumis</span></div>
+  <div class="kpi {{ 'bad' if counts.total - counts.soumis }}"><b>{{ counts.total - counts.soumis }}</b><span>en attente</span></div>
+</div>
+
+<div class="table-wrap">
+<table class="data">
+  <thead><tr>
+    <th>Membre</th><th>Axe(s)</th><th>État</th><th>Avancement</th><th class="num">Publis HAL</th><th>Dernière modif.</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for x in rows %}
+    {% set r = x.report %}
+    <tr>
+      <td><a href="{{ url_for('admin_researcher', uid=x.u.id) }}"><b>{{ x.u.last_name }}</b> {{ x.u.first_name }}</a>
+        <div class="muted small">{{ x.u.status }}{% if not x.u.idhal %} <span class="tag bad">sans idHal</span>{% endif %}
+        {% if not x.u.password_hash %} <span class="tag muted">compte non activé</span>{% endif %}</div></td>
+      <td>{% for a in x.major %}<span class="tag">{{ a }}</span>{% endfor %}{% for a in x.minor %}<span class="tag muted">{{ a }}</span>{% endfor %}</td>
+      <td>{% if r %}<span class="badge status-{{ r.status }}">{{ STATUS_LABELS[r.status] }}</span>{% else %}<span class="badge muted">Non commencé</span>{% endif %}</td>
+      <td style="min-width:140px">{% set p = (x.done, x.total)|pct if r else 0 %}
+        <div class="progress"><span style="width:{{ p }}%"></span></div><span class="small muted">{{ p }} %</span></td>
+      <td class="num">{{ x.npubs }}{% if x.missing %} <span class="tag bad" title="hors collection {{ cfg.HAL_COLLECTION }}">{{ x.missing }} hors coll.</span>{% endif %}</td>
+      <td class="small muted">{{ r.updated_at if r else '' }}</td>
+      <td class="nowrap"><a class="btn small" href="{{ url_for('report', uid=x.u.id, year=c.year) }}">Ouvrir</a>
+        {% if r %}<a class="btn small" href="{{ url_for('report_print', uid=x.u.id, year=c.year) }}" target="_blank">PDF</a>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

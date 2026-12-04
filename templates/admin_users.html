@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Membres{% endblock %}
+{% block content %}
+<h1>Membres</h1>
+
+{% if new_link %}
+<div class="flash flash-ok">
+  Lien d'accès pour <b>{{ new_link[0] }}</b> (à transmettre par e-mail, valable jusqu'à sa première utilisation) :
+  <div class="copy"><input readonly value="{{ new_link[1] }}" onclick="this.select()"><button class="btn small" type="button" onclick="navigator.clipboard.writeText(this.previousElementSibling.value);this.textContent='Copié'">Copier</button></div>
+</div>
+{% endif %}
+
+<div class="grid2">
+  <div class="card">
+    <h2>Ajouter un membre</h2>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="create">
+      <div class="row2">
+        <label>Prénom<input name="first_name" required></label>
+        <label>Nom<input name="last_name" required></label>
+      </div>
+      <label>E-mail<input type="email" name="email" required></label>
+      <div class="row2">
+        <label>idHal<input name="idhal" placeholder="facultatif"></label>
+        <label>Grade
+          <select name="status">{% for s in ['', 'PR', 'MCF', 'MCF HDR', 'DR', 'CR', 'Autre'] %}<option>{{ s }}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <label>Rôle
+        <select name="role"><option value="chercheur">Membre (saisit son rapport)</option><option value="admin">Administrateur (voit tous les rapports)</option></select>
+      </label>
+      <button class="btn primary">Créer et générer le lien d'accès</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Import en lot</h2>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="import">
+      <label>Une ligne par membre : <code>Prénom; Nom; e-mail; idHal</code> (idHal facultatif)
+        <textarea name="csv" rows="7" placeholder="Marie; Curie; marie.curie@univ.fr; marie-curie"></textarea></label>
+      <button class="btn">Importer</button>
+    </form>
+  </div>
+</div>
+
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th>Nom</th><th>E-mail</th><th>idHal</th><th>Rôle</th><th>Accès</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr class="{{ 'inactive' if not u.active }}">
+    <td><a href="{{ url_for('admin_researcher', uid=u.id) }}"><b>{{ u.last_name }}</b> {{ u.first_name }}</a><div class="small muted">{{ u.status }}</div></td>
+    <td class="small">{{ u.email }}</td>
+    <td>
+      <form method="post" class="inline idhal-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="idhal"><input type="hidden" name="uid" value="{{ u.id }}">
+        <input name="idhal" value="{{ u.idhal }}" placeholder="—" size="16"><button class="btn small" title="Enregistrer l'idHal">✓</button>
+      </form>
+    </td>
+    <td>{{ 'Administrateur' if u.role == 'admin' else 'Membre' }}</td>
+    <td class="small">
+      {% if not u.active %}<span class="tag muted">désactivé</span>
+      {% elif u.invite_token %}<span class="tag">invitation en attente</span>
+        <div class="copy"><input readonly value="{{ url_for('activate', token=u.invite_token, _external=True) }}" onclick="this.select()"></div>
+      {% else %}<span class="tag good">actif</span>{% endif %}
+    </td>
+    <td class="nowrap">
+      {% for action, label in [('invite', 'Nouveau lien'), ('role', 'Changer rôle'), ('toggle', 'Réactiver' if not u.active else 'Désactiver')] %}
+        {% if action == 'invite' or u.id != user.id %}
+        <form method="post" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="uid" value="{{ u.id }}">
+          <button class="btn small">{{ label }}</button>
+        </form>
+        {% endif %}
+      {% endfor %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

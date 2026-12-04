@@ -1,0 +1,29 @@
+# Blueprint Render : https://render.com/docs/blueprint-spec
+# Déploiement : Render > New > Blueprint > choisir ce dépôt.
+services:
+  - type: web
+    name: suivi-indicateurs-disp
+    runtime: python
+    # Le disque persistant (indispensable pour garder les données) n'existe pas sur l'offre gratuite.
+    plan: starter
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 2 --threads 4 --bind 0.0.0.0:$PORT app:app
+    healthCheckPath: /connexion
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SETUP_TOKEN
+        generateValue: true
+      - key: SUIVI_DB
+        value: /var/data/suivi.db
+      - key: HTTPS
+        value: "1"
+      - key: BEHIND_PROXY
+        value: "1"
+    disk:
+      name: donnees
+      mountPath: /var/data
+      sizeGB: 1

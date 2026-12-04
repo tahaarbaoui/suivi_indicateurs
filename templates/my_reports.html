@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Rapports de {{ u.first_name }} {{ u.last_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if u.id == user.id %}Mes rapports d'activité{% else %}{{ u.first_name }} {{ u.last_name }}{% endif %}</h1>
+    <p class="muted">{{ u.status or '' }}{% if u.idhal %} · idHal <code>{{ u.idhal }}</code>{% endif %}</p>
+  </div>
+</div>
+
+{% if not u.idhal and u.id == user.id %}
+<div class="flash flash-warn">Renseignez votre <a href="{{ url_for('profile') }}">idHal dans votre profil</a> pour importer automatiquement vos publications.</div>
+{% endif %}
+
+<div class="year-cards">
+{% for r in rows %}
+  {% set rep = r.report %}
+  {% set pct = (r.done, r.total)|pct %}
+  <a class="year-card" href="{{ url_for('report', uid=u.id, year=r.year) }}">
+    <div class="yc-head">
+      <span class="yc-year">{{ r.year }}</span>
+      {% if rep %}<span class="badge status-{{ rep.status }}">{{ STATUS_LABELS[rep.status] }}</span>
+      {% elif r.campaign.open %}<span class="badge">À remplir</span>
+      {% else %}<span class="badge muted">Non rempli</span>{% endif %}
+    </div>
+    <div class="progress"><span style="width: {{ pct if rep else 0 }}%"></span></div>
+    <div class="yc-meta">
+      <span>{{ r.done if rep else 0 }}/{{ r.total }} rubriques</span>
+      {% if r.campaign.open %}<span>{% if r.campaign.deadline %}avant le {{ r.campaign.deadline }}{% else %}campagne ouverte{% endif %}</span>
+      {% else %}<span class="muted">campagne close</span>{% endif %}
+    </div>
+    <div class="yc-kpis">
+      <span><b>{{ r.ind.pub_total }}</b> publications</span>
+      <span><b>{{ r.ind.proj_accepted }}</b> projets</span>
+      <span><b>{{ r.ind.juries }}</b> jurys</span>
+    </div>
+    <span class="yc-cta">{% if rep and rep.status == 'brouillon' and r.campaign.open %}Continuer la saisie →{% elif not rep and r.campaign.open %}Commencer →{% else %}Consulter →{% endif %}</span>
+  </a>
+{% else %}
+  <p class="muted">Aucune campagne n'est ouverte pour le moment.</p>
+{% endfor %}
+</div>
+
+{% if rows %}
+<h2>Évolution pluriannuelle</h2>
+<div class="table-wrap">
+<table class="data indic">
+  <thead><tr><th>Indicateur</th>{% for r in rows|reverse %}<th class="num">{{ r.year }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% set ns = namespace(group='') %}
+  {% for key, label, group in indicators %}
+    {% if group != ns.group %}{% set ns.group = group %}<tr class="group"><td colspan="{{ rows|length + 1 }}">{{ group }}</td></tr>{% endif %}
+    <tr class="{{ 'sub' if label.startswith('…') }}"><td>{{ label }}</td>
+    {% for r in rows|reverse %}<td class="num {{ 'zero' if not r.ind[key] }}">{{ r.ind[key] }}</td>{% endfor %}</tr>
+  {% endfor %}
+  <tr class="group"><td colspan="{{ rows|length + 1 }}">Positionnement</td></tr>
+  <tr><td>Axe(s) majeur(s)</td>{% for r in rows|reverse %}<td class="num">{{ r.axes|join(', ') or '–' }}</td>{% endfor %}</tr>
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

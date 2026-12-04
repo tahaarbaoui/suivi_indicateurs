@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Années / campagnes{% endblock %}
+{% block content %}
+<h1>Années de campagne</h1>
+<p class="muted">Chaque année correspond à un rapport par membre. Une campagne ouverte permet aux membres de saisir et soumettre leur rapport ;
+une fois close, les rapports passent en lecture seule (l'administrateur peut toujours les modifier).</p>
+
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th>Année</th><th>Rapports</th><th>Ouverte</th><th>Date limite</th><th></th></tr></thead>
+  <tbody>
+  {% for c in campaigns %}
+  {% set fid = 'camp' ~ c.year %}
+  <tr>
+    <td><b>{{ c.year }}</b></td>
+    <td>{% set s = stats.get(c.year) %}{{ s.s if s else 0 }} soumis / {{ s.n if s else 0 }} commencés</td>
+    <td><label class="switch"><input form="{{ fid }}" type="checkbox" name="open" {{ 'checked' if c.open }}> ouverte</label></td>
+    <td><input form="{{ fid }}" type="date" name="deadline" value="{{ c.deadline }}"></td>
+    <td class="nowrap">
+      <form method="post" id="{{ fid }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="year" value="{{ c.year }}">
+        <button class="btn small" name="action" value="update">Enregistrer</button>
+        {% if not s %}<button class="btn small linklike" name="action" value="delete" onclick="return confirm('Supprimer la campagne {{ c.year }} ?')">Supprimer</button>{% endif %}
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<div class="card">
+  <h2>Ouvrir une nouvelle année</h2>
+  <form method="post" class="row-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="create">
+    <label>Année<input type="number" name="year" value="{{ next_year }}" min="2000" max="2100" required></label>
+    <label>Date limite de saisie<input type="date" name="deadline"></label>
+    <button class="btn primary">Créer la campagne</button>
+  </form>
+  <p class="muted small">Astuce : ouvrez la campagne N en décembre / janvier ; à l'ouverture, chaque membre peut reprendre en un clic ses éléments récurrents de N-1.</p>
+</div>
+{% endblock %}

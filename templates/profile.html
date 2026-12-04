@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Mon profil{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Mon profil</h1>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="row2">
+      <label>Prénom<input name="first_name" value="{{ user.first_name }}" required></label>
+      <label>Nom<input name="last_name" value="{{ user.last_name }}" required></label>
+    </div>
+    <label>Corps / grade
+      <select name="status">
+        {% for s in ['', 'PR', 'MCF', 'MCF HDR', 'DR', 'CR', 'Enseignant-chercheur contractuel', 'Autre'] %}
+        <option {{ 'selected' if user.status == s }}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>idHal
+      <input name="idhal" id="idhal" value="{{ user.idhal }}" placeholder="ex. prenom-nom">
+      <span class="help">Votre identifiant auteur HAL, utilisé pour importer automatiquement vos publications.
+        <a href="https://hal.science/user/idhal" target="_blank" rel="noopener">Créer / consulter mon idHal</a></span>
+    </label>
+    <div class="idhal-finder">
+      <button type="button" class="btn small" id="find-idhal">Rechercher mon idHal dans HAL</button>
+      <ul id="idhal-results" class="plain"></ul>
+    </div>
+    <details>
+      <summary>Changer de mot de passe</summary>
+      <div class="stack">
+        <label>Mot de passe actuel<input type="password" name="current_password"></label>
+        <label>Nouveau mot de passe<input type="password" name="new_password" minlength="8"></label>
+      </div>
+    </details>
+    <button class="btn primary">Enregistrer</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('find-idhal').addEventListener('click', async () => {
+  const q = document.querySelector('[name=first_name]').value + ' ' + document.querySelector('[name=last_name]').value;
+  const ul = document.getElementById('idhal-results');
+  ul.innerHTML = '<li class="muted">Recherche…</li>';
+  try {
+    const res = await (await fetch('{{ url_for("api_find_idhal") }}?q=' + encodeURIComponent(q))).json();
+    if (res.error) throw new Error(res.error);
+    ul.innerHTML = res.length ? '' : '<li class="muted">Aucun idHal trouvé pour ce nom.</li>';
+    res.forEach(r => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn small';
+      b.textContent = 'Utiliser';
+      b.onclick = () => { document.getElementById('idhal').value = r.idhal; ul.innerHTML = ''; };
+      li.append(b, ' ', Object.assign(document.createElement('code'), {textContent: r.idhal}), ' – ' + r.name);
+      ul.append(li);
+    });
+  } catch (e) { ul.innerHTML = '<li class="error">' + e.message + '</li>'; }
+});
+</script>
+{% endblock %}

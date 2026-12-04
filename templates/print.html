@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport d'activité {{ year }} – {{ u.first_name }} {{ u.last_name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='print.css') }}">
+</head>
+<body>
+<div class="noprint toolbar"><button onclick="window.print()">Imprimer / enregistrer en PDF</button></div>
+<h1>Rapport d'activité individuel – Enseignant-chercheur</h1>
+<p class="period">Pour la période du 01/01/{{ year }} au 31/12/{{ year }}</p>
+<p class="who"><b>Prénom :</b> {{ u.first_name }} &nbsp;&nbsp; <b>Nom :</b> {{ u.last_name }}
+  {% if u.status %}&nbsp;&nbsp; <b>Grade :</b> {{ u.status }}{% endif %}
+  {% if report %}<span class="state">{{ STATUS_LABELS[report.status] }}{% if report.submitted_at %} le {{ report.submitted_at[:10] }}{% endif %}</span>{% endif %}</p>
+
+{% set nothing = data.get('_nothing', []) %}
+{% for s in sections %}
+  <h2>{{ s.num }}. {{ s.title }}</h2>
+  {% set ns = namespace(group=None) %}
+  {% for it in s['items'] %}
+    {% if it.group and it.group != ns.group %}{% set ns.group = it.group %}<h3>{{ it.group }}</h3>{% endif %}
+    <h4>{% if it.num %}{{ it.num }} {% endif %}{{ it.title }}</h4>
+    {% set val = data.get(it.id) %}
+    {% if it.id in nothing %}
+      <p class="empty">Néant.</p>
+    {% elif it.type == 'text' %}
+      {% if val %}<p class="text">{{ val }}</p>{% else %}<p class="empty">Non renseigné.</p>{% endif %}
+    {% elif it.type == 'axes' %}
+      <table><tr><th>Axe scientifique</th><th>Majeur / Mineur</th></tr>
+      {% for a in cfg.AXES %}<tr><td>{{ a }}</td><td>{{ (val or {}).get(a, '') }}</td></tr>{% endfor %}</table>
+    {% elif it.type == 'table' %}
+      {% set rows = val|filled_rows %}
+      {% if rows %}
+      <table>
+        <tr>{% for c in it.columns %}<th>{{ c.label }}</th>{% endfor %}</tr>
+        {% for r in rows %}<tr>{% for c in it.columns %}<td>{{ r.get(c.id, '') }}</td>{% endfor %}</tr>{% endfor %}
+        {% if it.total_column %}<tr class="total"><td>Total</td><td>{{ ind.teaching_hours }} h</td><td></td></tr>{% endif %}
+      </table>
+      {% else %}<p class="empty">Non renseigné.</p>{% endif %}
+    {% elif it.type == 'hal' %}
+      <p>J'ai vérifié que toutes mes publications et communications apparaissent dans la collection {{ cfg.HAL_COLLECTION }} de HAL :
+        <b>{{ (data.get('hal_check') or 'non renseigné')|upper }}</b></p>
+      {% if data.get('hal_comment') %}<p class="text">{{ data.hal_comment }}</p>{% endif %}
+      {% for label, items in grouped %}
+        <h4 class="cat">{{ label }} ({{ items|length }})</h4>
+        <ol>{% for p in items %}
+          <li>{{ p.authors }}. <b>{{ p.title }}</b>. {{ p.citation }}{% if not p.in_collection %} <span class="warn">[hors collection {{ cfg.HAL_COLLECTION }}]</span>{% endif %}</li>
+        {% endfor %}</ol>
+      {% else %}<p class="empty">Aucune publication importée depuis HAL.</p>{% endfor %}
+    {% endif %}
+  {% endfor %}
+{% endfor %}
+
+<h2>Synthèse des indicateurs {{ year }}</h2>
+<table class="indic">
+{% for key, label, group in indicators %}<tr><td>{{ label }}</td><td class="num">{{ ind[key] }}</td></tr>{% endfor %}
+</table>
+</body>
+</html>
