@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Suivi des indicateurs – démonstration</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="static.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/"><span class="brand-mark" id="lab-mark">LAB</span> Suivi des indicateurs <span class="tag demo-tag">démo</span></a>
+  <nav id="topnav">
+    <a href="#/" data-route="home">Mes rapports</a>
+    <a href="#/profil" data-route="profil">Mon profil</a>
+    <a href="#/consolidation" data-route="consolidation">Vue direction</a>
+  </nav>
+</header>
+<div class="demo-banner">
+  Version de démonstration : vos saisies restent <b>uniquement dans ce navigateur</b> (rien n'est envoyé sur un serveur, hormis les requêtes vers HAL).
+  Utilisez « Exporter mes données » pour les sauvegarder ou les transmettre.
+</div>
+<main id="app" class="container"></main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

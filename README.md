@@ -52,6 +52,22 @@ administrateur et la campagne de l'année en cours.
 Les réponses sont stockées par identifiant d'item. On peut donc faire évoluer le formulaire d'une année
 sur l'autre sans perdre les données des années précédentes.
 
+## Version de démonstration statique (GitHub Pages)
+
+Le dossier `docs/` contient une version 100 % navigateur, sans serveur, pour faire tester et valider le formulaire :
+- formulaire par rubrique, reprise N-1, import HAL direct depuis le navigateur, version imprimable ;
+- les saisies restent dans le navigateur de chaque testeur (localStorage), qui peut les **exporter en JSON** ;
+- l'onglet **Vue direction** consolide les fichiers JSON reçus des membres : indicateurs par année, filtre par axe, export CSV.
+
+Après toute modification de `form_config.py`, `config.py`, `indicators.py` ou des styles, régénérez la version statique :
+```bash
+python3 build_static.py
+```
+
+Publication : poussez le dépôt sur GitHub, puis **Settings → Pages → Build and deployment → Deploy from a branch**,
+branche `main`, dossier `/docs`. Le site est en ligne après une à deux minutes, à l'adresse
+`https://<compte>.github.io/<depot>/`. Test en local : `python3 -m http.server -d docs 8000`.
+
 ## Déploiement sur Render (proof of concept)
 
 Le fichier `render.yaml` décrit tout le déploiement :

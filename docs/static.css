@@ -1,0 +1,11 @@
+/* Compléments propres à la version statique (démo GitHub Pages) */
+.demo-tag { margin-left: .3rem; background: var(--warn-soft); color: var(--warn); }
+.demo-banner { background: var(--warn-soft); border-bottom: 1px solid #f1dcaa; padding: .45rem 1.5rem; font-size: .85rem; text-align: center; }
+.toolbar-row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: 1.5rem 0 .5rem; }
+.dropzone { border: 2px dashed var(--line-strong); border-radius: var(--radius); padding: 1.5rem; text-align: center; background: var(--surface); }
+.dropzone.over { border-color: var(--accent); background: var(--accent-soft); }
+.people-list { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; }
+.person-chip { display: inline-flex; gap: .4rem; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .2rem .4rem .2rem .8rem; font-size: .88rem; }
+.empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--muted); }
+.year-card.add { align-items: center; justify-content: center; border-style: dashed; color: var(--muted); cursor: pointer; min-height: 160px; font: inherit; }
+.toolbar-row select, h2 select { width: auto; }
